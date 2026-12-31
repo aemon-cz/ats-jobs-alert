@@ -1,0 +1,60 @@
+[
+  {
+    "status": "ok", "ats": "lever", "companyToken": "example-analytics", "companyName": "example-analytics",
+    "jobId": "0f3c2a91-5b7e-4d8a-9c11-2e6f7a8b9c01", "title": "Analytics Engineer", "department": "Data", "team": "Platform",
+    "locations": ["Berlin", "Remote - Germany"], "remote": true, "workplaceType": "remote", "employmentType": "Full-time",
+    "salaryMin": 70000, "salaryMax": 90000, "salaryCurrency": "EUR", "salaryPeriod": "year",
+    "postedAt": "2026-12-29T09:12:00.000Z", "updatedAt": null,
+    "url": "https://jobs.lever.co/example-analytics/0f3c2a91-5b7e-4d8a-9c11-2e6f7a8b9c01",
+    "applyUrl": "https://jobs.lever.co/example-analytics/0f3c2a91-5b7e-4d8a-9c11-2e6f7a8b9c01/apply",
+    "descriptionText": null, "descriptionHtml": null, "isNew": true, "fetchedAt": "2026-12-31T06:17:20.000Z", "errorCode": null, "error": null
+  },
+  {
+    "status": "ok", "ats": "greenhouse", "companyToken": "examplerobotics", "companyName": "Example Robotics",
+    "jobId": "4012345", "title": "Senior Data Engineer", "department": null, "team": null,
+    "locations": ["London, United Kingdom"], "remote": null, "workplaceType": null, "employmentType": null,
+    "salaryMin": null, "salaryMax": null, "salaryCurrency": null, "salaryPeriod": null,
+    "postedAt": "2026-12-30T15:40:00.000Z", "updatedAt": "2026-12-30T15:40:00.000Z",
+    "url": "https://job-boards.greenhouse.io/examplerobotics/jobs/4012345",
+    "applyUrl": "https://job-boards.greenhouse.io/examplerobotics/jobs/4012345#app",
+    "descriptionText": null, "descriptionHtml": null, "isNew": true, "fetchedAt": "2026-12-31T06:17:18.000Z", "errorCode": null, "error": null
+  },
+  {
+    "status": "not_found", "ats": "greenhouse", "companyToken": "examplerobotix", "companyName": null,
+    "jobId": null, "title": null, "department": null, "team": null,
+    "locations": [], "remote": null, "workplaceType": null, "employmentType": null,
+    "salaryMin": null, "salaryMax": null, "salaryCurrency": null, "salaryPeriod": null,
+    "postedAt": null, "updatedAt": null, "url": null, "applyUrl": null,
+    "descriptionText": null, "descriptionHtml": null, "isNew": null, "fetchedAt": "2026-12-31T06:17:12.000Z",
+    "errorCode": "BOARD_NOT_FOUND", "error": "This job board was not found. Check the company name or link."
+  },
+  {
+    "status": "ok", "ats": "ashby", "companyToken": "example-labs", "companyName": "example-labs",
+    "jobId": "7d1e4b2c-88a0-4f7e-b5d6-0a1b2c3d4e5f", "title": "Data Engineer, Growth", "department": "Engineering", "team": "Growth",
+    "locations": ["Remote - US", "New York"], "remote": true, "workplaceType": "remote", "employmentType": "Full-time",
+    "salaryMin": 150000, "salaryMax": 185000, "salaryCurrency": "USD", "salaryPeriod": "year",
+    "postedAt": "2026-12-30T21:05:00.000Z", "updatedAt": null,
+    "url": "https://jobs.ashbyhq.com/example-labs/7d1e4b2c-88a0-4f7e-b5d6-0a1b2c3d4e5f",
+    "applyUrl": "https://jobs.ashbyhq.com/example-labs/7d1e4b2c-88a0-4f7e-b5d6-0a1b2c3d4e5f/application",
+    "descriptionText": null, "descriptionHtml": null, "isNew": true, "fetchedAt": "2026-12-31T06:17:15.000Z", "errorCode": null, "error": null
+  },
+  {
+    "status": "ok", "ats": "greenhouse", "companyToken": "examplerobotics", "companyName": "Example Robotics",
+    "jobId": "4011987", "title": "Data Engineer (Contract) | Rotterdam", "department": null, "team": null,
+    "locations": ["Rotterdam, Netherlands"], "remote": null, "workplaceType": null, "employmentType": null,
+    "salaryMin": null, "salaryMax": null, "salaryCurrency": null, "salaryPeriod": null,
+    "postedAt": "2026-12-28T08:00:00.000Z", "updatedAt": "2026-12-29T10:30:00.000Z",
+    "url": "https://job-boards.greenhouse.io/examplerobotics/jobs/4011987",
+    "applyUrl": "https://job-boards.greenhouse.io/examplerobotics/jobs/4011987#app",
+    "descriptionText": null, "descriptionHtml": null, "isNew": true, "fetchedAt": "2026-12-31T06:17:18.000Z", "errorCode": null, "error": null
+  },
+  {
+    "status": "error", "ats": null, "companyToken": "https://careers.example.com/jobs", "companyName": null,
+    "jobId": null, "title": null, "department": null, "team": null,
+    "locations": [], "remote": null, "workplaceType": null, "employmentType": null,
+    "salaryMin": null, "salaryMax": null, "salaryCurrency": null, "salaryPeriod": null,
+    "postedAt": null, "updatedAt": null, "url": null, "applyUrl": null,
+    "descriptionText": null, "descriptionHtml": null, "isNew": null, "fetchedAt": "2026-12-31T06:17:03.000Z",
+    "errorCode": "UNSUPPORTED_INPUT", "error": "\"https://careers.example.com/jobs\" is not a supported board. Use \"greenhouse:token\", \"lever:site\", \"ashby:name\", or a board URL on boards.greenhouse.io, job-boards.greenhouse.io, jobs.lever.co, jobs.ashbyhq.com (or their API hosts)"
+  }
+]

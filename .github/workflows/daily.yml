@@ -1,0 +1,49 @@
+name: Daily new jobs
+
+on:
+  schedule:
+    # Every day at 06:17 UTC. GitHub runs schedules in UTC and may start them a little late.
+    - cron: "17 6 * * *"
+  # Lets you start it by hand: Actions tab > Daily new jobs > Run workflow.
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# Two runs at the same time would read the same "only new" record and could both deliver the same jobs, so a second run waits.
+concurrency:
+  group: new-jobs-alert
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    # The original template repository has no token and does not run itself. Your copy has another name, so it runs.
+    if: github.repository != 'aemon-cz/ats-jobs-alert'
+    runs-on: ubuntu-latest
+    # The Apify run gets 20 minutes (RUN_TIMEOUT_SECS in new-jobs-alert.mjs), so this job is still waiting when it ends.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Get the new jobs
+        run: node new-jobs-alert.mjs --config alert.config.json --out out
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+
+      - name: Keep the files
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: new-jobs
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 30

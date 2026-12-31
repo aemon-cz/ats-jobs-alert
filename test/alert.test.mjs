@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
     CONFIG_KEYS, CSV_COLUMNS, ConfigError, MAX_COMPANIES, RUN_TIMEOUT_SECS, csvCell, ghCommand, loadConfig, mdText, oneLine, parseArgs,
-    sortNewestFirst, toCsv,
+    runAlert, sortNewestFirst, toCsv,
 } from '../new-jobs-alert.mjs';
 import { startStandIn } from './stand-in.mjs';
 
@@ -51,7 +51,7 @@ async function runCli({ scenario = {}, config = DEFAULT_CONFIG, token = TOKEN, e
             child.on('close', (code) => resolve({ code, stdout, stderr }));
         });
         const file = async (name) => (existsSync(path.join(outDir, name)) ? readFile(path.join(outDir, name), 'utf8') : null);
-        return { ...result, seen: stand.seen, dir, outDir, json: await file('new-jobs.json'), csv: await file('new-jobs.csv'), summary: await file('summary.md') };
+        return { ...result, runsCreated: stand.runsCreated(), seen: stand.seen, dir, outDir, json: await file('new-jobs.json'), csv: await file('new-jobs.csv'), summary: await file('summary.md') };
     } finally {
         await stand.close();
     }
@@ -188,10 +188,52 @@ test('a failed run exits 1 and still writes the jobs it delivered, because the A
 test('a run that cannot be started exits 1, writes nothing and never prints the token', async () => {
     const r = await runCli({ scenario: { startError: { code: 401, type: 'user-or-token-not-found', message: 'User was not found or authentication token is not valid' } } });
     assert.equal(r.code, 1);
-    assert.match(r.stderr, /could not be started or followed: User was not found/);
+    assert.match(r.stderr, /could not be started: User was not found/);
+    assert.doesNotMatch(r.stderr, /may have started/);
     assert.equal(r.json, null);
     assert.ok(!r.stdout.includes(TOKEN) && !r.stderr.includes(TOKEN));
     assert.equal(itemReads(r.seen).length, 0);
+});
+
+test('the answer to the start is lost after the run was created: one run only, and the message says to look in the Console', async () => {
+    const r = await runCli({ scenario: { dropStartAnswer: true, rows: SAMPLE_ROWS } });
+    assert.equal(r.runsCreated, 1);
+    assert.equal(starts(r.seen).length, 1);
+    assert.equal(r.code, 1);
+    assert.match(r.stderr, /A run may have started all the same\. Look under Runs in Apify Console before you run this again, because a second run is paid again\./);
+    assert.equal(r.json, null);
+});
+
+test('a 408 on the start is no refusal: one start, and the message says that a run may exist', async () => {
+    const r = await runCli({ scenario: { startError: { code: 408, type: 'request-timeout', message: 'Timeout' } } });
+    assert.equal(starts(r.seen).length, 1);
+    assert.equal(r.code, 1);
+    assert.match(r.stderr, /A run may have started all the same/);
+});
+
+test('a 429 means that nothing was started: three more tries, then no word about a possible run', async () => {
+    const pauses = [];
+    const lines = [];
+    let tries = 0;
+    const startClient = { actor: () => ({ start: async () => { tries += 1; throw Object.assign(new Error('Rate limit'), { statusCode: 429 }); } }) };
+    const r = await runAlert({ client: null, startClient, input: {}, runOptions: {}, outDir: 'unused', out: (t) => lines.push(t), err: (t) => lines.push(t), pause: async (ms) => { pauses.push(ms); } });
+    assert.equal(tries, 4);
+    assert.deepEqual(pauses, [2000, 4000, 6000]);
+    assert.equal(r.exitCode, 1);
+    assert.match(lines.join('\n'), /could not be started: Rate limit/);
+    assert.doesNotMatch(lines.join('\n'), /may have started|was started/);
+});
+
+test('a run that started but cannot be followed: the message names it and says where its jobs are', async () => {
+    const r = await runCli({ scenario: { rows: [okRow(1)], runError: { code: 403, type: 'insufficient-permissions', message: 'No access' } }, env: { GITHUB_ACTIONS: 'true' } });
+    assert.equal(r.code, 1);
+    assert.equal(starts(r.seen).length, 1);
+    assert.match(r.stderr, /could not be followed: No access/);
+    assert.match(r.stderr, /The run SampleRun0000001 was started and may be charged\. Its jobs are in that run's dataset/);
+    assert.match(r.stderr, /the next run will not deliver them again/);
+    assert.doesNotMatch(r.stderr, /may have started/);
+    assert.match(r.stdout, /::error::The Apify run could not be followed: No access\. The run SampleRun0000001 was started/);
+    assert.equal(r.json, null);
 });
 
 test('a dataset that cannot be read exits 1 and names the dataset', async () => {

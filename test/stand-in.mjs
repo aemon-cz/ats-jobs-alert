@@ -22,10 +22,13 @@ export async function startStandIn(scenario = {}) {
         finishedAt: '2026-12-31T06:17:41.000Z',
         rows: [],
         startError: null, // { code, type, message } answered to the start request
+        runError: null, // { code, type, message } answered when the run is read
         datasetError: null, // { code, type, message } answered to the items request
+        dropStartAnswer: false, // true: the run is created, then the connection of the first start request is cut
         ...scenario,
     };
     const seen = [];
+    let created = 0;
     const run = (status) => ({
         id: s.runId,
         actId: s.actId,
@@ -49,8 +52,11 @@ export async function startStandIn(scenario = {}) {
 
             if (req.method === 'POST' && /^\/v2\/(acts|actors)\/aemon~ats-jobs-scraper\/runs$/.test(url.pathname)) {
                 if (s.startError) return apiError(res, s.startError.code, s.startError.type, s.startError.message);
+                created += 1;
+                if (s.dropStartAnswer && created === 1) return req.socket.destroy();
                 return json(res, 201, { data: run('READY') });
             }
+            if (req.method === 'GET' && url.pathname === `/v2/actor-runs/${s.runId}` && s.runError) return apiError(res, s.runError.code, s.runError.type, s.runError.message);
             if (req.method === 'GET' && url.pathname === `/v2/actor-runs/${s.runId}`) return json(res, 200, { data: run(s.status) });
             if (req.method === 'GET' && url.pathname === `/v2/datasets/${s.datasetId}/items`) {
                 if (s.datasetError) return apiError(res, s.datasetError.code, s.datasetError.type, s.datasetError.message);
@@ -73,6 +79,7 @@ export async function startStandIn(scenario = {}) {
     return {
         baseUrl: `http://127.0.0.1:${port}`,
         seen,
+        runsCreated: () => created,
         close: () => new Promise((resolve) => { server.close(resolve); }),
     };
 }

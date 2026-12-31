@@ -65,7 +65,7 @@ To get a company's board, open its careers page and click a job. If the address 
 | `keywords` | Keep a job when its title has one of these words. Whole words, any case: `engineer` does not find "Engineering", so add both. |
 | `matchDescription` | `true` to look for the keywords in the description too. |
 | `locations` | Keep a job when one of its places has one of these words, for example `"Berlin"` or `"United States"`. |
-| `remoteOnly` | `true` to keep only jobs the board marks as remote. Greenhouse has no remote field; there a job counts as remote only when its place says "Remote". |
+| `remoteOnly` | `true` to keep only fully remote jobs. Hybrid and on-site jobs are left out and not charged. Greenhouse has no remote field; there a job counts as remote only when its place says "Remote" and not also "Hybrid" or "On-site". |
 | `postedWithinDays` | Keep only jobs posted in the last N days. |
 
 Keys that start with `_` are notes and are ignored. Any other unknown key is an error, so a typo does not go unnoticed.
@@ -96,7 +96,6 @@ It needs Node.js 22 or newer. The local runs and the daily workflow share the re
 
 - **Starting over.** The record lives in a key-value store of your Apify account named `onlynew-` followed by your `stateName` in lower case. Delete it in Apify Console (**Storage**), and the next run delivers every open job again, and is charged for them.
 - **Jobs a limit left out come later.** A job that `maxJobs`, `maxJobsPerCompany` or `maxCostUsd` kept out of a run is not in the record, so a later run delivers it as new. That is why `maxJobsPerCompany` should cover whole boards.
-- **Very large boards.** The record keeps at most 5,000 jobs per company. A company with more than 5,000 open jobs gets some of its older jobs delivered again in later runs, and they are charged again. Very few boards are that big.
 - **A failed run still saves its jobs.** If the Apify run fails after it delivered some jobs, those jobs are in the files anyway, because the Actor already counts them as delivered. The script still exits with 1.
 - **One run at a time.** The workflow does not start a second run while one is going; two runs at once could both deliver the same jobs.
 - **Boards with a problem** (a company that was not found, a link that is not a supported board) are listed in the summary and as warnings in the log. They are not charged.

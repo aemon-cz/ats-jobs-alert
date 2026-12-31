@@ -228,22 +228,60 @@ export const oneLine = (value) => String(value ?? '').replace(/[\u0000-\u001f\u0
 /** A GitHub Actions workflow command ("::warning::..."), with its message escaped as GitHub asks. */
 export const ghCommand = (kind, message) => `::${kind}::${String(message).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`;
 
+export const MAY_HAVE_STARTED = 'A run may have started all the same. Look under Runs in Apify Console before you run this again, '
+    + 'because a second run is paid again.';
+
+/** For a run that started but could not be followed: with "Only new jobs" its jobs count as delivered, so they exist only in its dataset. */
+const startedText = (id) => `The run ${id} was started and may be charged. Its jobs are in that run's dataset (Apify Console, Runs). `
+    + `With Only new jobs on, the next run will not deliver them again. Run: ${runLink(id)}`;
+
+const pauseFor = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * Starts the paid run. `startClient` must be made with `maxRetries: 0`: apify-client otherwise repeats the start after a lost
+ * answer, and each repeat is another paid run. Only a 429 is tried again (3 times), because it means nothing was started.
+ * An error gets `mayHaveStarted` unless Apify clearly refused the start.
+ */
+async function startRun(startClient, input, options, pause) {
+    for (let retry = 1; ; retry++) {
+        let run;
+        try {
+            run = await startClient.actor(ACTOR_ID).start(input, options);
+        } catch (e) {
+            if (e?.statusCode === 429 && retry <= 3) {
+                await pause(retry * 2000);
+                continue;
+            }
+            const refused = e?.statusCode >= 400 && e.statusCode < 500 && e.statusCode !== 408;
+            throw Object.assign(new Error(e?.message ?? String(e)), { mayHaveStarted: !refused });
+        }
+        if (typeof run?.id !== 'string' || !run.id) throw Object.assign(new Error('Apify did not return a run'), { mayHaveStarted: true });
+        return run;
+    }
+}
+
 /**
  * Runs the Actor and writes the files. Returns { exitCode, jobs, problems, run }; never throws for an expected failure.
  * `env` is the process environment (GITHUB_ACTIONS, GITHUB_STEP_SUMMARY); `out` and `err` take one line each.
  */
-export async function runAlert({ client, input, runOptions, outDir, env = {}, out = console.log, err = console.error, token = '' }) {
+export async function runAlert({ client, startClient, input, runOptions, outDir, env = {}, out = console.log, err = console.error, token = '', pause = pauseFor }) {
     const hide = (text) => (token && token.length >= 8 ? String(text).split(token).join('***') : String(text));
     const say = (text) => out(hide(text));
     const warn = (text) => err(hide(text));
     const inActions = env.GITHUB_ACTIONS === 'true';
 
     let run;
+    let startedId = null;
     try {
-        run = await client.actor(ACTOR_ID).call(input, runOptions);
+        const { log, ...startOptions } = runOptions; // `log` belongs to call(); waiting this way streams no log
+        startedId = (await startRun(startClient, input, startOptions, pause)).id;
+        run = await client.run(startedId).waitForFinish();
     } catch (e) {
-        warn(`The Apify run could not be started or followed: ${oneLine(e?.message ?? e)}`);
-        if (inActions) say(ghCommand('error', hide(`The Apify run could not be started or followed: ${e?.message ?? e}`)));
+        const what = `The Apify run could not be ${startedId ? 'followed' : 'started'}: ${e?.message ?? e}`;
+        const next = startedId ? startedText(startedId) : e?.mayHaveStarted ? MAY_HAVE_STARTED : '';
+        warn(oneLine(what));
+        if (next) warn(next);
+        if (inActions) say(ghCommand('error', hide(next ? `${what.replace(/\.$/, '')}. ${next}` : what)));
         return { exitCode: 1, jobs: [], problems: [], run: null };
     }
 
@@ -324,8 +362,10 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
             + 'In GitHub Actions, add it as a repository secret named APIFY_TOKEN.');
         return 1;
     }
-    const client = new ApifyClient({ token, ...(env.APIFY_API_BASE_URL ? { baseUrl: env.APIFY_API_BASE_URL } : {}) });
-    const { exitCode } = await runAlert({ client, ...config, outDir: opts.out, env, token });
+    const clientOptions = { token, ...(env.APIFY_API_BASE_URL ? { baseUrl: env.APIFY_API_BASE_URL } : {}) };
+    const client = new ApifyClient(clientOptions);
+    const startClient = new ApifyClient({ ...clientOptions, maxRetries: 0 });
+    const { exitCode } = await runAlert({ client, startClient, ...config, outDir: opts.out, env, token });
     return exitCode;
 }
 

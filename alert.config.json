@@ -1,0 +1,16 @@
+{
+  "_about": "The company job boards to watch and what to keep. Every key is explained in README.md.",
+  "companies": [
+    "https://boards.greenhouse.io/greenhouse",
+    "https://jobs.ashbyhq.com/ashby",
+    "https://jobs.lever.co/palantir"
+  ],
+  "keywords": ["engineer", "engineering"],
+  "locations": [],
+  "remoteOnly": false,
+  "stateName": "atsjobsalert",
+  "maxCostUsd": 1,
+  "maxJobs": 10000,
+  "maxJobsPerCompany": 5000,
+  "includeDescription": "none"
+}
